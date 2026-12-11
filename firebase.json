@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "sams-history-tours",
+    "public": ".",
+    "ignore": ["firebase.json", "README.md", "**/.*", "**/node_modules/**"]
+  }
+}
