@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Industrial Revolution Tour</title>
+<link rel="stylesheet" href="vendor/psv-core.css">
+<link rel="stylesheet" href="vendor/psv-markers.css">
+<style>
+  :root {
+    --ink: #2b2118;
+    --paper: #f6efe2;
+    --paper-2: #ebe0cb;
+    --accent: #a4532c;
+    --accent-2: #c9874f;
+    --done: #4f6b4a;
+    --muted: #6d5d4b;
+    --bar: #1f1812;
+    --bar-2: #2e241b;
+    --bar-ink: #f3e9d6;
+    --bar-muted: #cbb99c;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bar); color: var(--ink); font-family: var(--sans); }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  header {
+    display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap;
+    padding: 8px 16px; background: var(--bar); color: var(--bar-ink);
+    border-bottom: 2px solid var(--accent);
+  }
+  .titles { display: flex; flex-direction: column; min-width: 0; }
+  .tour-name { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); font-weight: 600; }
+  header h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: clamp(1.05rem, 2.4vw, 1.4rem); line-height: 1.2; }
+  header h1 .place { font-family: var(--sans); font-weight: 400; font-size: .85rem; color: var(--bar-muted); margin-left: 8px; }
+  header .spacer { flex: 1; }
+  .progress { font-size: .9rem; color: #e8d7b8; white-space: nowrap; }
+  .progress b { color: #fff; }
+  .btn {
+    font: inherit; font-size: .9rem; cursor: pointer; border-radius: 6px;
+    padding: 6px 12px; border: 1px solid #6b5640; background: var(--bar-2); color: var(--bar-ink);
+  }
+  .btn:hover, .btn:focus-visible { background: #3d3024; outline: none; border-color: var(--accent-2); }
+
+  #viewer { flex: 1; min-height: 0; position: relative; }
+
+  /* Scene bar */
+  nav#scenes {
+    display: flex; gap: 6px; padding: 8px 16px; background: var(--bar);
+    border-top: 1px solid #3a2d22; overflow-x: auto; scrollbar-width: thin;
+  }
+  .scene-btn {
+    flex: 1 0 auto; min-width: 112px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center;
+    text-align: left; cursor: pointer; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid #4a3a2b; background: var(--bar-2); color: var(--bar-ink); font: inherit;
+  }
+  .scene-btn:hover, .scene-btn:focus-visible { border-color: var(--accent-2); outline: none; }
+  .scene-btn .num {
+    grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    font: 700 .8rem/1 var(--sans); background: #4a3a2b; color: #fff;
+  }
+  .scene-btn .name { font-size: .85rem; font-weight: 600; white-space: nowrap; }
+  .scene-btn .date { font-size: .75rem; color: var(--bar-muted); white-space: nowrap; }
+  .scene-btn.active { background: #4a2e1d; border-color: var(--accent-2); }
+  .scene-btn.active .num { background: var(--accent); }
+  .scene-btn.done .num { background: var(--done); }
+  .scene-btn.done .num::after { content: "✓"; }
+  .scene-btn.done .num span { display: none; }
+
+  /* Hotspot markers */
+  .hs {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    font: 700 15px/1 var(--sans); color: #fff;
+    background: var(--accent); border: 2px solid #fff;
+    box-shadow: 0 0 0 0 rgba(164, 83, 44, .7), 0 2px 6px rgba(0,0,0,.5);
+    animation: pulse 2.2s infinite;
+    transition: transform .15s;
+  }
+  .hs:hover { transform: scale(1.15); }
+  .hs.visited { background: var(--done); animation: none; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(164, 83, 44, .7), 0 2px 6px rgba(0,0,0,.5); }
+    70% { box-shadow: 0 0 0 14px rgba(164, 83, 44, 0), 0 2px 6px rgba(0,0,0,.5); }
+    100% { box-shadow: 0 0 0 0 rgba(164, 83, 44, 0), 0 2px 6px rgba(0,0,0,.5); }
+  }
+  @media (prefers-reduced-motion: reduce) { .hs { animation: none; } }
+
+  /* Side panel content */
+  .psv-panel { background: var(--paper) !important; color: var(--ink) !important; }
+  .psv-panel-content { padding: 0 !important; }
+  .psv-panel-close-button { color: var(--ink) !important; }
+  .psv-panel-resizer { background: #3a2d22 !important; }
+  .card { padding: 22px 22px 28px; font-size: 1rem; line-height: 1.55; color: var(--ink); }
+  .card p, .card li { color: var(--ink); }
+  .card .kicker { font: 600 .75rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .card h2 { font-family: var(--serif); font-size: 1.45rem; line-height: 1.2; margin: 0 0 12px; color: var(--ink); }
+  .card p { margin: 0 0 12px; }
+  .card .connect {
+    margin-top: 16px; padding: 12px 14px; background: var(--paper-2);
+    border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; font-size: .95rem;
+  }
+  .card .connect b { color: var(--accent); }
+  .card .think { margin-top: 16px; font-style: italic; color: var(--muted); }
+  .card .nav { display: flex; gap: 8px; margin-top: 20px; }
+  .card .nav button {
+    flex: 1; font: 600 .9rem var(--sans); padding: 9px 10px; cursor: pointer; border-radius: 6px;
+    border: 1px solid #c9b391; background: #fff; color: var(--ink); text-align: center;
+  }
+  .card .nav button:hover, .card .nav button:focus-visible { border-color: var(--accent); outline: none; }
+  .card .nav button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .card .nav button.primary:hover, .card .nav button.primary:focus-visible { background: #8c4524; }
+  .card ol { padding-left: 1.2em; margin: 0 0 12px; }
+  .card ol li { margin-bottom: 6px; }
+  .card .note { font-size: .85rem; color: var(--muted); border-top: 1px solid #d8c9ad; padding-top: 12px; margin-top: 16px; }
+  .card .start { width: 100%; margin-top: 8px; padding: 11px; font: 700 1rem var(--sans); color: #fff; background: var(--accent); border: 0; border-radius: 6px; cursor: pointer; }
+  .card .start:hover, .card .start:focus-visible { background: #8c4524; outline: none; }
+  .card .start + .start.secondary { margin-top: 8px; }
+  .card .start.secondary { background: #fff; color: var(--ink); border: 1px solid #c9b391; font-weight: 600; }
+  .card .start.secondary:hover { border-color: var(--accent); background: #fff; }
+  .card button.jump {
+    font: inherit; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0;
+    cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+  }
+  .card .scene-list li { margin-bottom: 3px; }
+
+  .psv-tooltip { font-family: var(--sans); }
+  .psv-markers-list-title, .psv-panel-menu-title { font-family: var(--serif); }
+
+  @media (max-width: 640px) {
+    header { padding: 6px 12px; }
+    header h1 .place { display: block; margin-left: 0; }
+    nav#scenes { padding: 6px 12px; }
+    .scene-btn { min-width: 100px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="titles">
+    <span class="tour-name" id="tourName"></span>
+    <h1><span id="sceneTitle"></span><span class="place" id="scenePlace"></span></h1>
+  </div>
+  <span class="spacer"></span>
+  <span class="progress" id="progress" aria-live="polite"></span>
+  <button class="btn" id="infoBtn" type="button">About this scene</button>
+</header>
+<div id="viewer"></div>
+<nav id="scenes" aria-label="Tour scenes"></nav>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js",
+    "@photo-sphere-viewer/core": "./vendor/psv-core.module.js",
+    "@photo-sphere-viewer/markers-plugin": "./vendor/psv-markers.module.js"
+  }
+}
+</script>
+<script type="module">
+import { Viewer } from '@photo-sphere-viewer/core';
+import { MarkersPlugin } from '@photo-sphere-viewer/markers-plugin';
+import { TOUR_TITLE, WELCOME, REFLECTION, SCENES } from './tour-data.js';
+
+const $ = (id) => document.getElementById(id);
+const visited = SCENES.map(() => new Set());
+let current = 0;
+let loading = false;
+
+// ---------- Scene bar ----------
+$('tourName').textContent = TOUR_TITLE;
+$('scenes').innerHTML = SCENES.map((s, i) => `
+  <button class="scene-btn" type="button" data-scene="${i}" aria-label="Scene ${i + 1}: ${s.title}, ${s.date}">
+    <span class="num"><span>${i + 1}</span></span>
+    <span class="name">${s.short}</span>
+    <span class="date">${s.date}</span>
+  </button>`).join('');
+
+function sceneFromHash() {
+  const m = location.hash.match(/scene-(\d+)/);
+  const n = m ? Number(m[1]) - 1 : -1;
+  return n >= 0 && n < SCENES.length ? n : -1;
+}
+const startHash = sceneFromHash();
+current = startHash >= 0 ? startHash : 0;
+
+// ---------- Cards ----------
+function introHtml(i) {
+  const s = SCENES[i];
+  const next = i < SCENES.length - 1
+    ? `<button class="start secondary" type="button" data-scene="${i + 1}">Skip to Scene ${i + 2}: ${SCENES[i + 1].title} →</button>`
+    : '';
+  return `
+    <div class="card">
+      <div class="kicker">Scene ${i + 1} of ${SCENES.length} · ${s.place}</div>
+      <h2>${s.title}</h2>
+      ${s.intro}
+      <p><b>As you explore, think about:</b></p>
+      <ol>${s.questions.map((q) => `<li>${q}</li>`).join('')}</ol>
+      <button class="start" type="button" data-goto="0">Start exploring</button>
+      ${next}
+      <p class="note">This scene is an AI-generated reconstruction, not a photograph. Details are approximate.</p>
+    </div>`;
+}
+
+function cardHtml(si, hi) {
+  const s = SCENES[si];
+  const h = s.hotspots[hi];
+  const prev = hi > 0
+    ? `<button type="button" data-goto="${hi - 1}">← ${s.hotspots[hi - 1].title}</button>` : '';
+  let next;
+  if (hi < s.hotspots.length - 1) {
+    next = `<button type="button" data-goto="${hi + 1}">${s.hotspots[hi + 1].title} →</button>`;
+  } else if (si < SCENES.length - 1) {
+    next = `<button type="button" class="primary" data-scene="${si + 1}">Next: Scene ${si + 2}, ${SCENES[si + 1].title} →</button>`;
+  } else {
+    next = `<button type="button" class="primary" data-reflect="1">Finish: putting it together →</button>`;
+  }
+  return `
+    <div class="card">
+      <div class="kicker">${hi + 1} of ${s.hotspots.length} · ${h.kicker}</div>
+      <h2>${h.title}</h2>
+      ${h.body}
+      ${h.connect ? `<div class="connect">${h.connect}</div>` : ''}
+      ${h.think ? `<p class="think">${h.think}</p>` : ''}
+      <div class="nav">${prev}${next}</div>
+    </div>`;
+}
+
+function markerId(si, h) { return `${SCENES[si].id}--${h.id}`; }
+function markerHtml(si, hi) {
+  const h = SCENES[si].hotspots[hi];
+  const done = visited[si].has(h.id) ? ' visited' : '';
+  return `<div class="hs${done}" id="hs-${markerId(si, h)}" role="button" aria-label="${hi + 1}. ${h.title}">${hi + 1}</div>`;
+}
+function markersFor(si) {
+  return SCENES[si].hotspots.map((h, hi) => ({
+    id: markerId(si, h),
+    position: { textureX: h.x, textureY: h.y },
+    html: markerHtml(si, hi),
+    size: { width: 34, height: 34 },
+    anchor: 'center center',
+    tooltip: { content: `${hi + 1}. ${h.title}`, position: 'top center' },
+    listContent: `${hi + 1}. ${h.title}`,
+    content: cardHtml(si, hi),
+    data: { si, hi },
+  }));
+}
+
+// ---------- Viewer ----------
+const viewer = new Viewer({
+  container: $('viewer'),
+  panorama: 'scenes/' + SCENES[current].file,
+  caption: `${SCENES[current].title}, ${SCENES[current].place} (AI-generated reconstruction)`,
+  defaultYaw: 0,
+  defaultPitch: -0.05,
+  defaultZoomLvl: 0,
+  maxFov: 100,
+  touchmoveTwoFingers: false,
+  mousewheelCtrlKey: false,
+  navbar: ['zoom', 'move', 'markersList', 'caption', 'fullscreen'],
+  plugins: [[MarkersPlugin, { markers: markersFor(current) }]],
+});
+const markers = viewer.getPlugin(MarkersPlugin);
+
+function updateChrome() {
+  const s = SCENES[current];
+  $('sceneTitle').textContent = `${current + 1}. ${s.title}`;
+  $('scenePlace').textContent = s.place;
+  $('progress').innerHTML = `Explored <b>${visited[current].size}</b> of ${s.hotspots.length}`;
+  document.querySelectorAll('.scene-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === current);
+    b.classList.toggle('done', visited[i].size === SCENES[i].hotspots.length);
+    if (i === current) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  const active = document.querySelector('.scene-btn.active');
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  document.title = `${s.title} · ${TOUR_TITLE}`;
+}
+
+function markVisited(si, hi) {
+  const h = SCENES[si].hotspots[hi];
+  if (!visited[si].has(h.id)) {
+    visited[si].add(h.id);
+    // Restyle the marker in place (updating the marker itself would close its open card).
+    const el = document.getElementById('hs-' + markerId(si, h));
+    if (el) el.classList.add('visited');
+  }
+  updateChrome();
+}
+
+function showPanel(id, content) {
+  viewer.panel.show({ id, content, width: '420px' });
+}
+function showIntro() { showPanel('intro-' + current, introHtml(current)); }
+
+async function loadScene(i, { intro = true } = {}) {
+  if (loading) return;
+  if (i === current && viewer.state.ready) {
+    if (intro) showIntro();
+    return;
+  }
+  loading = true;
+  viewer.panel.hide();
+  markers.clearMarkers();
+  current = i;
+  history.replaceState(null, '', `#scene-${i + 1}`);
+  updateChrome();
+  const s = SCENES[i];
+  try {
+    await viewer.setPanorama('scenes/' + s.file, {
+      position: { yaw: 0, pitch: -0.05 },
+      zoom: 0,
+      transition: { speed: 700, rotation: false, effect: 'fade' },
+      caption: `${s.title}, ${s.place} (AI-generated reconstruction)`,
+    });
+    markers.setMarkers(markersFor(i));
+  } finally {
+    loading = false;
+  }
+  if (intro) showIntro();
+}
+
+function gotoHotspot(hi) {
+  const h = SCENES[current].hotspots[hi];
+  const id = markerId(current, h);
+  markers.gotoMarker(id, 900);
+  markers.showMarkerPanel(id);
+  markVisited(current, hi);
+}
+
+markers.addEventListener('select-marker', ({ marker }) => {
+  if (!marker.data) return;
+  markVisited(marker.data.si, marker.data.hi);
+  markers.gotoMarker(marker.id, 900);
+});
+
+// Keep the view from tilting into the stretched top and bottom of each image.
+viewer.addEventListener('position-updated', ({ position }) => {
+  const limit = SCENES[current].pitchLimit || 1.2;
+  if (Math.abs(position.pitch) > limit) {
+    viewer.rotate({ yaw: position.yaw, pitch: Math.sign(position.pitch) * limit });
+  }
+});
+
+// Buttons in the panel and the scene bar.
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-goto]');
+  if (g) { gotoHotspot(Number(g.dataset.goto)); return; }
+  const sc = e.target.closest('[data-scene]');
+  if (sc) { loadScene(Number(sc.dataset.scene)); return; }
+  if (e.target.closest('[data-reflect]')) { showPanel('reflection', REFLECTION); return; }
+  if (e.target.closest('[data-welcome]')) { showPanel('welcome', WELCOME); return; }
+});
+
+$('infoBtn').addEventListener('click', showIntro);
+window.addEventListener('hashchange', () => {
+  const n = sceneFromHash();
+  if (n >= 0 && n !== current) loadScene(n);
+});
+
+updateChrome();
+viewer.addEventListener('ready', () => {
+  if (startHash >= 0) showIntro();
+  else showPanel('welcome', WELCOME);
+}, { once: true });
+</script>
+</body>
+</html>
